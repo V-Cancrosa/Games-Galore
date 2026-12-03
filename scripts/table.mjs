@@ -10,7 +10,7 @@
  * tajemnice znikają: rozdanie jest anulowane, a stawki wracają do graczy.
  */
 import { F, SOCKET, TYPE, esc, warn, gridOf, rectOf, tokenOf, isAdjacent } from "./util.mjs";
-import { capsOf, capsText, capsUpdate } from "./currency.mjs";
+import { capsOf, capsText, addMoney } from "./currency.mjs";
 import * as C from "./rules.mjs";
 import { t } from "./i18n.mjs";
 
@@ -338,7 +338,7 @@ async function addCaps(who, n) {
   if (!n) return;
   const a = typeof who === "string" ? await fromUuid(who).catch(() => null) : who;
   if (!a) { console.warn(`${F} | no actor ${who} — ${n} lost`); return; }
-  await a.update(capsUpdate(capsOf(a) + n));
+  await addMoney(a, n);
 }
 
 /** Zwrot wszystkiego, co leży na stole (zamknięcie, usunięcie stołu). */

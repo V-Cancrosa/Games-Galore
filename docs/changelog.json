@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.1.0",
+    "date": "2026-12-03",
+    "pl": {
+      "gm": [
+        "Pieniądze popularnych systemów same: kapsle (Fallout 2d20), złoto (Pathfinder 1e i 2e), nuyeny (Shadowrun 5e), mosiężne pensy (Warhammer Fantasy 4e — monety liczone na nowo po wypłacie), solary (Imperium Maledictum). Call of Cthulhu, Delta Green, City of Mist, Wrath & Glory i inne grają żetonami kasyna.",
+        "Okładka, ikona i opis modułu."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "Money of popular systems out of the box: caps (Fallout 2d20), gold (Pathfinder 1e and 2e), nuyen (Shadowrun 5e), brass pennies (Warhammer Fantasy 4e — coins are counted out again after a payout), solars (Imperium Maledictum). Call of Cthulhu, Delta Green, City of Mist, Wrath & Glory and others play with casino chips.",
+        "Cover, icon and description."
+      ],
+      "players": []
+    }
+  },
+  {
     "version": "1.0.0",
     "date": "2026-12-03",
     "pl": {

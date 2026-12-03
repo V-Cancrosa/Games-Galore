@@ -9,7 +9,7 @@ import {
   sitDown, seatNpcs, docSync
 } from "./table.mjs";
 import { F, esc } from "./util.mjs";
-import { capsOf, capsText, capsUpdate, currency } from "./currency.mjs";
+import { capsOf, capsText, setMoney, currency } from "./currency.mjs";
 import { t, tn } from "./i18n.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -319,7 +319,7 @@ export class FoeCasinoSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       inp.addEventListener("change", async ev => {
         ev.stopPropagation();
         const actor = docSync(inp.dataset.actor);
-        if (actor) await actor.update(capsUpdate(inp.value));
+        if (actor) await setMoney(actor, inp.value);
       });
     }
     if (!context.config) for (const el of root.querySelectorAll(".cz-table input, .cz-table button")) el.disabled = false;

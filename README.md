@@ -1,5 +1,7 @@
 # Games Galore
 
+![Games Galore](assets/media/cover.png)
+
 Gry karciane przy stole w Foundry VTT — w **każdym systemie gry**. Blackjack z automatycznym krupierem i Texas
 Hold'em (no limit) jako aktor „Stół do gry” z tokenem na mapie. Gracze siadają, obstawiają i grają w oknie stołu;
 ruchy wykonuje przeglądarka MG.
@@ -25,13 +27,24 @@ https://github.com/V-Cancrosa/Games-Galore/releases/latest/download/module.json
 
 ## Czym się gra
 
-Ustawienie **Stoły do gry: czym grają gracze**:
+Ustawienie **Stoły do gry: czym grają gracze** — domyślnie **Automatycznie**:
 
-| Wybór | Co się dzieje |
+| System | Gra się |
 |---|---|
-| Automatycznie (domyślnie) | Fallout: Equestria — kapsle, D&D 5e — sztuki złota, inne systemy — żetony kasyna |
-| Żetony kasyna | zawsze żetony; MG ustawia je postaciom w **kasie** na karcie stołu |
-| Własne pole | dowolne liczbowe pole postaci (np. `system.currency.gp`) i własna nazwa |
+| D&D 5e, Pathfinder 1e | sztukami złota (`system.currency.gp`) |
+| Pathfinder 2e | sztukami złota (monety to przedmioty — wypłaty i wpłaty przez funkcje systemu) |
+| Shadowrun 5e | nuyenami (`system.nuyen`) |
+| Warhammer Fantasy 4e | mosiężnymi pensami (monety to przedmioty — po wypłacie liczone na nowo: korony, szylingi, pensy) |
+| Imperium Maledictum (Warhammer 40k) | solarami (`system.solars`) |
+| Fallout 2d20 | kapslami (`system.currency.caps`) |
+| Fallout: Equestria | kapslami (`system.caps`) |
+| Call of Cthulhu, Delta Green, City of Mist, Wrath & Glory i inne | żetonami kasyna |
+
+W Call of Cthulhu pieniądze wynikają z Majętności, w Wrath & Glory to poziom zamożności, a Delta Green i City of
+Mist nie liczą gotówki — dlatego tam grają żetony. Inne wybory:
+
+- **Żetony kasyna** — zawsze żetony; MG ustawia je postaciom w **kasie** na karcie stołu.
+- **Własne pole** — dowolne liczbowe pole postaci (np. `system.wealth`) i własna nazwa.
 
 ## Tajemnice
 

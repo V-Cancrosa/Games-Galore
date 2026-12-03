@@ -1,5 +1,8 @@
 /** Polish dictionary of Games Galore: English text in the code → Polish (a list — plural forms). */
 export default {
+  "{n}¥|{n}¥": ["{n}¥", "{n}¥", "{n}¥"],
+  "{n} solar|{n} solars": ["{n} solar", "{n} solary", "{n} solarów"],
+  "{n} brass penny|{n} brass pennies": ["{n} mosiężny pens", "{n} mosiężne pensy", "{n} mosiężnych pensów"],
   "(doubled)": "(podwojona)",
   "(everyone else folded)": "(reszta spasowała)",
   "(hand {n})": "(ręka {n})",

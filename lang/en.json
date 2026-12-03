@@ -1,16 +1,48 @@
 {
-  "TYPES": { "Actor": { "games-galore": { "table": "Gaming table" } } },
+  "TYPES": {
+    "Actor": {
+      "games-galore": {
+        "table": "Gaming table"
+      }
+    }
+  },
   "GAMESGALORE": {
     "SheetLabel": "Games Galore: gaming table",
     "Settings": {
-      "Reach": { "Name": "Gaming tables: sit down only up close", "Hint": "A character sits down at a table only while its token stands next to the table's token. A table without a token on the viewed scene works without this condition." },
-      "Chat": { "Name": "Gaming tables: results in chat", "Hint": "After every blackjack round and every poker hand, a short card with the results in chat." },
-      "Currency": { "Name": "Gaming tables: what players bet with", "Hint": "Automatic: the game system's own money where Games Galore knows it (Fallout: Equestria caps, D&D 5e gold), casino chips everywhere else. Chips: the GM hands them out at the table's cashier. Own field: the field and name below." },
-      "CurrencyPath": { "Name": "Gaming tables: own money field", "Hint": "Only with “Own field”: the character's number field holding money, e.g. system.currency.gp or system.wealth." },
-      "CurrencyName": { "Name": "Gaming tables: own money name", "Hint": "Only with “Own field”: shown after the amount, e.g. “gold” or “credits”." },
-      "Deck": { "Name": "Gaming tables: deck", "Hint": "Equestrian deck: the queens are the princesses (Celestia, Luna, Cadance and Nightmare Moon), as in the Fallout: Equestria rulebook. Automatic: Equestrian in Fallout: Equestria, classic elsewhere." }
+      "Reach": {
+        "Name": "Gaming tables: sit down only up close",
+        "Hint": "A character sits down at a table only while its token stands next to the table's token. A table without a token on the viewed scene works without this condition."
+      },
+      "Chat": {
+        "Name": "Gaming tables: results in chat",
+        "Hint": "After every blackjack round and every poker hand, a short card with the results in chat."
+      },
+      "Currency": {
+        "Name": "Gaming tables: what players bet with",
+        "Hint": "Automatic: the game system's own money where Games Galore knows it — caps (Fallout: Equestria, Fallout 2d20), gold (D&D 5e, Pathfinder 1e and 2e), nuyen (Shadowrun 5e), brass pennies (Warhammer Fantasy 4e), solars (Imperium Maledictum) — and casino chips everywhere else (e.g. Call of Cthulhu, Delta Green, City of Mist, Wrath & Glory). Chips: the GM hands them out at the table's cashier. Own field: the field and name below."
+      },
+      "CurrencyPath": {
+        "Name": "Gaming tables: own money field",
+        "Hint": "Only with “Own field”: the character's number field holding money, e.g. system.currency.gp or system.wealth."
+      },
+      "CurrencyName": {
+        "Name": "Gaming tables: own money name",
+        "Hint": "Only with “Own field”: shown after the amount, e.g. “gold” or “credits”."
+      },
+      "Deck": {
+        "Name": "Gaming tables: deck",
+        "Hint": "Equestrian deck: the queens are the princesses (Celestia, Luna, Cadance and Nightmare Moon), as in the Fallout: Equestria rulebook. Automatic: Equestrian in Fallout: Equestria, classic elsewhere."
+      }
     },
-    "Currency": { "Auto": "Automatic (the system's money, otherwise chips)", "Chips": "Casino chips", "Custom": "Own field (below)" },
-    "Deck": { "Auto": "Automatic", "Classic": "Classic", "Equestria": "Equestrian (pony princesses)" }
+    "Currency": {
+      "Auto": "Automatic (the system's money, otherwise chips)",
+      "Chips": "Casino chips",
+      "Custom": "Own field (below)"
+    },
+    "Deck": {
+      "Auto": "Automatic",
+      "Classic": "Classic",
+      "Equestria": "Equestrian (pony princesses)"
+    }
   }
 }
