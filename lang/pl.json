@@ -1,0 +1,16 @@
+{
+  "TYPES": { "Actor": { "games-galore": { "table": "Stół do gry" } } },
+  "GAMESGALORE": {
+    "SheetLabel": "Games Galore: stół do gry",
+    "Settings": {
+      "Reach": { "Name": "Stoły do gry: siadanie tylko z bliska", "Hint": "Postać siada do stołu tylko wtedy, gdy jej token stoi obok tokenu stołu. Stół bez tokenu na oglądanej scenie działa bez tego warunku." },
+      "Chat": { "Name": "Stoły do gry: wyniki na czacie", "Hint": "Po każdej rundzie blackjacka i każdym rozdaniu pokera krótka karta z wynikami na czacie." },
+      "Currency": { "Name": "Stoły do gry: czym grają gracze", "Hint": "Automatycznie: pieniądze systemu gry tam, gdzie Games Galore je zna (kapsle w Fallout: Equestria, złoto w D&D 5e), a w innych systemach żetony kasyna. Żetony: MG wydaje je w kasie stołu. Własne pole: pole i nazwa poniżej." },
+      "CurrencyPath": { "Name": "Stoły do gry: własne pole pieniędzy", "Hint": "Tylko przy „Własne pole”: liczbowe pole postaci z pieniędzmi, np. system.currency.gp albo system.wealth." },
+      "CurrencyName": { "Name": "Stoły do gry: nazwa własnych pieniędzy", "Hint": "Tylko przy „Własne pole”: pokazuje się po kwocie, np. „złota” albo „kredytów”." },
+      "Deck": { "Name": "Stoły do gry: talia", "Hint": "Talia Equestrii: damy to księżniczki (Celestia, Luna, Cadance i Nightmare Moon), jak w podręczniku Fallout: Equestria. Automatycznie: equestriańska w Fallout: Equestria, klasyczna w innych systemach." }
+    },
+    "Currency": { "Auto": "Automatycznie (pieniądze systemu, a bez nich żetony)", "Chips": "Żetony kasyna", "Custom": "Własne pole (poniżej)" },
+    "Deck": { "Auto": "Automatycznie", "Classic": "Klasyczna", "Equestria": "Equestriańska (księżniczki kucyków)" }
+  }
+}

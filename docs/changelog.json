@@ -1,0 +1,22 @@
+[
+  {
+    "version": "1.0.0",
+    "date": "2026-12-03",
+    "pl": {
+      "gm": [
+        "Stół do gry (blackjack z automatycznym krupierem i Texas Hold'em) przeniesiony z systemu Fallout: Equestria do osobnego modułu, który działa w każdym systemie.",
+        "Czym się gra: pieniądze systemu (kapsle w Fallout: Equestria, złoto w D&D 5e), żetony kasyna z kasą dla MG albo własne pole postaci.",
+        "Stare stoły z Fallout: Equestria (od wersji systemu 0.93.0) przechodzą do modułu same — razem z tokenami na scenach i ustawieniami."
+      ],
+      "players": []
+    },
+    "en": {
+      "gm": [
+        "The gaming table (blackjack with an automatic dealer and Texas Hold'em) moved out of the Fallout: Equestria system into its own module that works in any game system.",
+        "What players bet with: the system's money (Fallout: Equestria caps, D&D 5e gold), casino chips with a cashier for the GM, or your own character field.",
+        "Old Fallout: Equestria tables (from system version 0.93.0) move to the module by themselves — with their tokens on scenes and their settings."
+      ],
+      "players": []
+    }
+  }
+]

@@ -1,0 +1,47 @@
+{
+  "id": "games-galore",
+  "title": "Games Galore",
+  "description": "Card games at the table in any game system: blackjack with an automatic dealer and Texas Hold'em, as a gaming table actor with a token on the map. Players bet with the system's money (Fallout: Equestria caps, D&D 5e gold) or casino chips; their poker cards stay secret, even from the GM.",
+  "version": "1.0.0",
+  "authors": [
+    {
+      "name": "V-Cancrosa"
+    }
+  ],
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14",
+    "maximum": "14"
+  },
+  "documentTypes": {
+    "Actor": {
+      "table": {}
+    }
+  },
+  "esmodules": [
+    "scripts/games-galore.mjs"
+  ],
+  "styles": [
+    "styles/games-galore.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "pl",
+      "name": "Polski",
+      "path": "lang/pl.json"
+    }
+  ],
+  "socket": true,
+  "url": "https://github.com/V-Cancrosa/Games-Galore",
+  "manifest": "https://github.com/V-Cancrosa/Games-Galore/releases/latest/download/module.json",
+  "download": "https://github.com/V-Cancrosa/Games-Galore/releases/latest/download/module.zip",
+  "readme": "https://github.com/V-Cancrosa/Games-Galore#readme",
+  "bugs": "https://github.com/V-Cancrosa/Games-Galore/issues",
+  "changelog": "https://github.com/V-Cancrosa/Games-Galore/blob/main/docs/changelog.json",
+  "license": "LICENSE"
+}
