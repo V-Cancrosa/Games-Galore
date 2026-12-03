@@ -32,6 +32,11 @@
       "Deck": {
         "Name": "Stoły do gry: talia",
         "Hint": "Talia Equestrii: damy to księżniczki (Celestia, Luna, Cadance i Nightmare Moon), jak w podręczniku Fallout: Equestria. Automatycznie: equestriańska w Fallout: Equestria, klasyczna w innych systemach."
+      },
+      "Games": {
+        "Name": "Gry w tym świecie",
+        "Label": "Wybierz gry",
+        "Hint": "Które gry istnieją w tym świecie: na stole do gry można wybrać tylko zaznaczone."
       }
     },
     "Currency": {

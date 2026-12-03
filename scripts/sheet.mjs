@@ -4,9 +4,12 @@
  * rozdania. Logika: table.mjs, zasady: rules.mjs.
  */
 import * as C from "./rules.mjs";
+import { activeSeats } from "./games/liars.mjs";
+import { casterOf, MAINS } from "./games/hazard.mjs";
+import { gamesFor, enabledGames } from "./catalog.mjs";
 import {
   request, tableState, inPlay, turnSeat, controls, holeCards, npcHoles, requestCards, userActor, tableReach, reachOn,
-  sitDown, seatNpcs, docSync
+  sitDown, seatNpcs, docSync, dieFace
 } from "./table.mjs";
 import { F, esc } from "./util.mjs";
 import { capsOf, capsText, setMoney, currency } from "./currency.mjs";
@@ -61,7 +64,13 @@ export class FoeCasinoSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       voidHand: FoeCasinoSheet.#onVoid,
       closeTable: FoeCasinoSheet.#onClose,
       resetProfit: FoeCasinoSheet.#onResetProfit,
-      clearLog: FoeCasinoSheet.#onClearLog
+      clearLog: FoeCasinoSheet.#onClearLog,
+      liarsStart: FoeCasinoSheet.#onLiarsStart,
+      liarsBid: FoeCasinoSheet.#onLiarsBid,
+      liarsCall: FoeCasinoSheet.#onLiarsCall,
+      hazardMain: FoeCasinoSheet.#onHazardMain,
+      hazardBet: FoeCasinoSheet.#onHazardBet,
+      hazardThrow: FoeCasinoSheet.#onHazardThrow
     }
   };
 
@@ -92,10 +101,13 @@ export class FoeCasinoSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     ctx.isGM = game.user.isGM;
     ctx.config = this.#isConfig(st);
     if (ctx.config) {
-      ctx.games = opt(C.GAMES, sys.game);
+      ctx.games = gamesFor(enabledGames(), sys.game).map(g => ({ value: g.id, label: t(g.label), sel: g.id === sys.game }));
       ctx.locked = st.seats.length > 0;
       ctx.bj = sys.game === "blackjack";
       ctx.he = sys.game === "holdem";
+      ctx.liars = sys.game === "liars";
+      ctx.hazard = sys.game === "hazard";
+      ctx.rakeOn = ctx.he || ctx.liars;
       ctx.playing = inPlay(st);
       ctx.reach = reachOn();
       ctx.seatCount = st.seats.length;
@@ -107,7 +119,7 @@ export class FoeCasinoSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         : null;
       return ctx;
     }
-    ctx.v = this.#tableView(st);
+    ctx.v = st.game === "liars" || st.game === "hazard" ? this.#diceView(st) : this.#tableView(st);
     return ctx;
   }
 
@@ -230,7 +242,7 @@ export class FoeCasinoSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ctl.sit = {
         who: actor?.name ?? "", caps: actor ? capsOf(actor) : 0, capsLabel: capsText(actor ? capsOf(actor) : 0), ok: !!actor && reach.ok,
         why: !actor ? t("Select your character's token (or assign a character to the player).") : reach.ok ? "" : `${actor.name}: ${reach.why}.`,
-        buyIn: !bj, buyMin: sys.buyInMin, buyMax: Math.min(sys.buyInMax, Math.max(sys.buyInMin, actor ? capsOf(actor) : 0)),
+        buyIn: st.game === "holdem", buyMin: sys.buyInMin, buyMax: Math.min(sys.buyInMax, Math.max(sys.buyInMin, actor ? capsOf(actor) : 0)),
         buyDefault: Math.min(sys.buyInMax, Math.max(sys.buyInMin, Math.min(actor ? capsOf(actor) : 0, sys.buyInMin * 2)))
       };
     }
@@ -269,8 +281,106 @@ export class FoeCasinoSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ctl.status = `${{ preflop: t("Pre-flop"), flop: "Flop", turn: "Turn", river: "River" }[st.phase]} — ${t("turn: {name}", { name: turn.name })}${st.toCall ? ` ${t("(to call: {n})", { n: st.toCall })}` : ""}.`;
     }
     if (game.user.isGM) {
-      ctl.gm = { npcBuy: !bj, buyMin: sys.buyInMin, buyMax: sys.buyInMax, playing };
+      ctl.gm = { npcBuy: st.game === "holdem", buyMin: sys.buyInMin, buyMax: sys.buyInMax, playing };
     }
+    v.ctl = ctl;
+    return v;
+  }
+
+  /** Gry w kości: kości kłamcy (kubki, licytacja) i hazard (główna, szansa, zakłady). */
+  #diceView(st) {
+    const table = this.document;
+    const sys = table.system;
+    const liars = st.game === "liars";
+    const playing = inPlay(st);
+    const turn = turnSeat(st);
+    const v = {
+      liars, hazard: !liars, name: table.name, gameLabel: C.GAMES[st.game], open: sys.open, playing,
+      stakes: liars
+        ? [t("entry fee {n}", { n: capsText(sys.ante) }), tn(sys.dice, "{n} die each", "{n} dice each"), sys.wildOnes !== false ? t("ones are wild") : "", sys.rake ? t("rake {n}%", { n: sys.rake }) : ""].filter(Boolean).join(" · ")
+        : [t("bets {min}–{max}", { min: sys.minBet, max: capsText(sys.maxBet) }), t("pays 1:1")].join(" · "),
+      bank: liars || sys.bankUnlimited ? "" : t("table bank: {n}", { n: capsText(sys.bank) }),
+      profit: game.user.isGM ? `${(sys.profit ?? 0) > 0 ? "+" : ""}${sys.profit ?? 0}` : null,
+      log: (sys.log ?? []).slice(-14)
+    };
+    const mine = st.seats.filter(s => controls(s) && !s.npc);
+    const ctl = { status: "" };
+    if (!game.user.isGM && sys.open && !mine.length && st.seats.filter(s => !s.leaving).length < C.MAX_SEATS) {
+      const actor = userActor();
+      const reach = tableReach(actor, table);
+      ctl.sit = {
+        who: actor?.name ?? "", capsLabel: capsText(actor ? capsOf(actor) : 0), ok: !!actor && reach.ok,
+        why: !actor ? t("Select your character's token (or assign a character to the player).") : reach.ok ? "" : `${actor.name}: ${reach.why}.`
+      };
+    }
+    const anySeat = mine.length > 0 || game.user.isGM;
+    if (liars) {
+      const hole = holeCards(table, st);
+      const npc = npcHoles(table, st);
+      const total = activeSeats(st).reduce((n, s) => n + s.dice, 0);
+      v.bid = st.bid ? { name: st.seats.find(s => s.id === st.bid.seat)?.name ?? "", qty: st.bid.qty, face: dieFace(st.bid.face) } : null;
+      v.pot = st.pot ? capsText(st.pot) : "";
+      v.total = total;
+      if (st.last) v.reveal = { ...st.last, faceHtml: dieFace(st.last.bid.face), cups: st.last.cups.map(c => ({ name: c.name, dice: c.dice.map(dieFace).join("") })) };
+      v.seats = st.seats.map((s, i) => {
+        const own = hole && hole.seat === s.id ? hole.cards : npc[s.id] ?? null;
+        const live = s.inMatch && !s.out;
+        if (live && playing && controls(s) && !s.npc && !(hole && hole.seat === s.id)) requestCards(table, st);
+        return {
+          id: s.id, name: s.name, npc: s.npc, leaving: s.leaving, turn: playing && i === st.turn, me: controls(s) && !s.npc,
+          out: s.inMatch && s.out, dice: live ? s.dice : 0, lastAction: s.lastAction,
+          cup: live ? (own ? own.map(dieFace).join("") : `<span class="cz-die hidden"></span>`.repeat(s.dice)) : "",
+          secret: !!(own && s.npc), canLeave: controls(s) && !s.leaving
+        };
+      });
+      if (!playing) {
+        const ready = st.seats.filter(s => !s.leaving).length;
+        ctl.liarsStart = anySeat && sys.open && ready >= 2;
+        ctl.startLabel = t("New match (entry fee {n})", { n: capsText(sys.ante) });
+        ctl.status = !sys.open ? t("Table closed.") : st.winner ? t("{name} won the last match. “New match” starts the next one.", { name: st.winner.name }) : ready >= 2 ? t("“New match” takes the entry fee from everyone at the table.") : t("At least two players are needed.");
+      } else if (turn) {
+        if (controls(turn)) {
+          const b = st.bid;
+          const qty = b ? (b.face < 6 && b.face !== 1 ? b.qty : b.qty + 1) : 1;
+          const face = b ? (b.face < 6 && b.face !== 1 ? b.face + 1 : 2) : 2;
+          ctl.liars = { seat: turn.id, name: turn.name, canCall: !!b, qty, face, total, faces: [1, 2, 3, 4, 5, 6].map(n => ({ n, sel: n === face, html: dieFace(n) })) };
+        } else if (game.user.isGM && st.bid) ctl.force = { seat: turn.id, name: turn.name, act: "liarsCall", label: t("Force: challenge") };
+        ctl.status = `${t("Turn: {name}", { name: turn.name })}${st.bid ? ` — ${t("last bid {qty} × {face}", { qty: st.bid.qty, face: st.bid.face })}` : ` — ${t("opening bid")}`}. ${t("{n} dice on the table.", { n: total })}`;
+      }
+    } else {
+      const caster = casterOf(st);
+      v.caster = caster?.name ?? "";
+      v.main = st.main;
+      v.chance = st.chance;
+      v.dice = (st.last ?? []).map(dieFace).join("");
+      v.result = st.result ? { win: st.result.casterWins, text: st.result.casterWins ? t("{name} won the last coup", { name: st.result.caster }) : t("{name} lost the last coup", { name: st.result.caster }) } : null;
+      v.seats = st.seats.map(s => {
+        const b = st.bets?.[s.id];
+        const me = controls(s) && !s.npc || (game.user.isGM && s.npc);
+        return {
+          id: s.id, name: s.name, npc: s.npc, leaving: s.leaving, turn: caster?.id === s.id, me: controls(s) && !s.npc,
+          caster: caster?.id === s.id,
+          bet: b ? `${b.side === "with" ? t("with") : t("against")} ${b.amount}` : "",
+          canBet: me && !s.leaving && st.phase === "betting" && sys.open, betDefault: b?.amount ?? sys.minBet,
+          canLeave: controls(s) && !s.leaving
+        };
+      });
+      const bets = Object.values(st.bets ?? {});
+      if (caster && (controls(caster) || game.user.isGM)) {
+        ctl.hazard = {
+          seat: caster.id, name: caster.name,
+          mains: st.phase === "betting" ? MAINS.map(n => ({ n, sel: n === st.main })) : null,
+          canThrow: !!st.main && (st.phase === "chance" || bets.length > 0) && (sys.open || st.phase === "chance")
+        };
+      }
+      ctl.status = !sys.open && st.phase === "betting" ? t("Table closed.")
+        : !caster ? t("Nobody sits at the table.")
+          : st.phase === "chance" ? t("{name} throws again: {chance} wins, {main} loses.", { name: caster.name, chance: st.chance, main: st.main })
+            : !st.main ? t("{name} calls a main (5–9).", { name: caster.name })
+              : bets.length ? t("Main {n}. Bets: {list}. The caster throws when ready.", { n: st.main, list: bets.map(b => `${b.name} ${b.side === "with" ? "+" : "−"}${b.amount}`).join(", ") })
+                : t("Main {n}. Place your bets with or against the caster.", { n: st.main });
+    }
+    if (game.user.isGM) ctl.gm = { npcBuy: false, playing };
     v.ctl = ctl;
     return v;
   }
@@ -356,10 +466,10 @@ export class FoeCasinoSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const st = tableState(this.document);
     const seat = st.seats.find(s => s.id === el.dataset.seat);
     if (!seat) return null;
-    const busy = inPlay(st) && (seat.inHand && !seat.folded || seat.inRound);
+    const busy = inPlay(st) && (seat.inHand && !seat.folded || seat.inRound || (seat.inMatch && !seat.out));
     if (busy && !await DialogV2.confirm({
       window: { title: t("{name}: leave the table?", { name: seat.name }) },
-      content: `<p>${st.game === "holdem" ? t("A hand is in progress — leaving means folding. The money on the table comes back after the hand.") : t("A round is in progress — your hands stay as they are, and any winnings still go to the character sheet.")}</p>`
+      content: `<p>${st.game === "liars" ? t("A match is in progress — leaving means dropping out; your entry fee stays in the pot.") : st.game === "holdem" ? t("A hand is in progress — leaving means folding. The money on the table comes back after the hand.") : t("A round is in progress — your hands stay as they are, and any winnings still go to the character sheet.")}</p>`
     })) return null;
     return request(this.document, "leave", { seat: seat.id });
   }
@@ -395,7 +505,26 @@ export class FoeCasinoSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!s || !await DialogV2.confirm({ window: { title: t("Remove from the table?") }, content: `<p>${esc(t("{name} leaves the table; the money on the table goes back to the character sheet (during a hand — a fold).", { name: s.name }))}</p>` })) return null;
     return request(this.document, "kick", { seat: s.id });
   }
-  static #onForce(ev, el) { return request(this.document, "act", { seat: el.dataset.seat, action: el.dataset.act }); }
+  static #onForce(ev, el) {
+    if (el.dataset.act === "liarsCall") return request(this.document, "liarsCall", { seat: el.dataset.seat });
+    return request(this.document, "act", { seat: el.dataset.seat, action: el.dataset.act });
+  }
+  static #onLiarsStart() { return request(this.document, "liarsStart"); }
+  static #onLiarsBid(ev, el) {
+    const qty = Number(this.element.querySelector("input[name=cz-qty]")?.value);
+    const face = Number(this.element.querySelector("select[name=cz-face]")?.value);
+    this.#drafts.delete("cz-qty");
+    return request(this.document, "liarsBid", { seat: el.dataset.seat, qty, face });
+  }
+  static #onLiarsCall(ev, el) { return request(this.document, "liarsCall", { seat: el.dataset.seat }); }
+  static #onHazardMain(ev, el) { return request(this.document, "hazardMain", { seat: el.dataset.seat, main: Number(el.dataset.main) }); }
+  static #onHazardBet(ev, el) {
+    const seat = el.dataset.seat;
+    const amount = el.dataset.amount !== undefined ? Number(el.dataset.amount) : Number(this.element.querySelector(`input[name="cz-hz-${seat}"]`)?.value);
+    this.#drafts.delete(`cz-hz-${seat}`);
+    return request(this.document, "hazardBet", { seat, side: el.dataset.side ?? "with", amount });
+  }
+  static #onHazardThrow(ev, el) { return request(this.document, "hazardThrow", { seat: el.dataset.seat }); }
   static async #onVoid() {
     if (!await DialogV2.confirm({ window: { title: t("Void the hand?") }, content: `<p>${t("All stakes from this hand will go back to the players.")}</p>` })) return null;
     return request(this.document, "void");

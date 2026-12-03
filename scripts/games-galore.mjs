@@ -12,6 +12,7 @@ import { casinoDataClass } from "./rules.mjs";
 import { FoeCasinoSheet } from "./sheet.mjs";
 import { registerCasinoSettings, registerCasinoHooks } from "./table.mjs";
 import { migrateOldTables, waitsForSystem } from "./migrate.mjs";
+import { gamesFor, enabledGames } from "./catalog.mjs";
 
 Hooks.once("init", () => {
   registerCasinoSettings();
@@ -43,16 +44,17 @@ Hooks.on("renderActorDirectory", (app, html) => {
 
 /** A new gaming table: pick the game, create the actor and open its sheet (stakes, dealer and bank are set there). */
 export async function newTable() {
+  const games = gamesFor(enabledGames());
+  if (!games.length) return ui.notifications.warn(t("No games are switched on in this world (Settings → Games Galore)."));
+  const icon = { dice: "fa-solid fa-dice", cards: "fa-solid fa-diamond" };
   const pick = await foundry.applications.api.DialogV2.wait({
-    window: { title: t("Gaming table") }, position: { width: 420 }, rejectClose: false,
+    window: { title: t("Gaming table") }, position: { width: 460 }, rejectClose: false,
     content: `<p>${t("Which game?")}</p><p class="hint">${t("You can change the game later on the table's sheet, while nobody sits at it.")}</p>`,
-    buttons: [
-      { action: "blackjack", label: "Blackjack", icon: "fa-solid fa-diamond", default: true },
-      { action: "holdem", label: "Texas Hold'em", icon: "fa-solid fa-coins" }
-    ]
+    buttons: games.map((g, i) => ({ action: g.id, label: t(g.label), icon: icon[g.kind], default: i === 0 }))
   });
-  if (pick !== "blackjack" && pick !== "holdem") return null;
-  const actor = await Actor.implementation.create({ name: pick === "holdem" ? t("Texas Hold'em table") : t("Blackjack table"), type: TYPE, system: { game: pick } });
+  const g = games.find(x => x.id === pick);
+  if (!g) return null;
+  const actor = await Actor.implementation.create({ name: t("{game} table", { game: t(g.label) }), type: TYPE, system: { game: g.id } });
   actor?.sheet?.render(true);
   return actor;
 }

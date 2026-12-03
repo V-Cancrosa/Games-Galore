@@ -286,3 +286,29 @@ body:not(.system-foe-rpg) .gg-card h3 { margin: .15rem 0 .25rem; border: 0; colo
 .games-galore.casino.gg-plain .cz-config .cbx-row input { justify-self: start; margin: 0; }
 .games-galore.casino.gg-plain .cz-config .atk-row { font-size: 13px; }
 .gg-new-table { flex: 1 1 100%; }
+
+/* ==========================================================================
+   Gry w kości: kubki (kości kłamcy), główna i szansa (hazard)
+   ========================================================================== */
+.cz-die { display: inline-block; font-size: 30px; line-height: 1; color: var(--card, #f7f2e4); text-shadow: 0 1px 2px rgba(0, 0, 0, .6); margin: 0 1px; }
+.gg-card .cz-die, .foe-card .cz-die { font-size: 20px; color: inherit; text-shadow: none; }
+.cz-die.hidden { width: 22px; height: 22px; margin: 4px 2px; border-radius: 5px; vertical-align: middle;
+  background: linear-gradient(145deg, #6b3f1e, #3a210d); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .12), 0 1px 2px rgba(0, 0, 0, .5); }
+.games-galore.casino .cz-cup { min-height: 36px; padding: 2px 4px; border-radius: 18px 18px 6px 6px; background: rgba(0, 0, 0, .18); }
+.games-galore.casino .cz-cup.out { opacity: .35; }
+.games-galore.casino .cz-dicecenter { gap: .35rem; }
+.games-galore.casino .cz-bid { font-family: var(--cz-serif); font-size: 1.4rem; color: var(--ivory); }
+.games-galore.casino .cz-bid .cz-die { font-size: 34px; vertical-align: -4px; }
+.games-galore.casino .cz-bid.muted { font-size: 1rem; color: #d9cfae; font-style: italic; }
+.games-galore.casino .cz-reveal { margin-top: .3rem; padding: .3rem .5rem; border: 1px dashed var(--gold-dim); border-radius: 6px; background: rgba(0, 0, 0, .15); }
+.games-galore.casino .cz-reveal .cz-label { font-size: 11px; color: #e9dcb3; }
+.games-galore.casino .cz-cups { display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+.games-galore.casino .cz-cups small { color: #d9cfae; margin-right: .2rem; }
+.games-galore.casino .cz-cups .cz-die { font-size: 22px; }
+.games-galore.casino .cz-hzline { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; justify-content: center; }
+.games-galore.casino .cz-hzbox { padding: .2rem .7rem; border: 1px solid var(--gold-dim); border-radius: 6px; color: #e9dcb3; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.games-galore.casino .cz-hzbox b { font-family: var(--cz-serif); font-size: 1.5rem; color: var(--gold); margin-left: .3rem; vertical-align: -2px; }
+.games-galore.casino .cz-hzdice .cz-die { font-size: 44px; }
+.games-galore.casino .cz-hzres { font-family: var(--cz-serif); font-size: 1.05rem; }
+.games-galore.casino .cz-hzres.win { color: #9fe0a8; }
+.games-galore.casino .cz-hzres.lose { color: #ffb3a8; }

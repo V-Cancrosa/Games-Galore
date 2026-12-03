@@ -46,12 +46,32 @@
       <p class="hint">{{ggt "No limit: a raise must be at least the last raise (min. the big blind), all-in is always possible. Side pots for all-ins. Players see only their own cards; you see the NPCs' cards."}}</p>
     </fieldset>
     {{/if}}
+    {{#if liars}}
+    <fieldset>
+      <legend>{{ggt "Liar's dice"}}</legend>
+      <label class="atk-row">{{ggt "Entry fee"}} <input type="number" name="system.ante" value="{{sys.ante}}" min="1" step="1"></label>
+      <label class="atk-row">{{ggt "Dice per player"}} <input type="number" name="system.dice" value="{{sys.dice}}" min="1" max="6" step="1"></label>
+      <label class="atk-row cbx-row"><span>{{ggt "Ones are wild"}}</span> <input type="checkbox" name="system.wildOnes" {{#if sys.wildOnes}}checked{{/if}}></label>
+      <label class="atk-row" title="{{ggt "Percent of the pot for the house (0 — no rake)"}}">{{ggt "House rake (%)"}} <input type="number" name="system.rake" value="{{sys.rake}}" min="0" max="10" step="1"></label>
+      <p class="hint">{{ggt "Everyone rolls their dice under a cup and sees only their own. In turn, players bid “at least N dice showing X on the whole table” — each bid higher than the last (more dice, or as many with more pips) — or call the last bidder a liar. The cups are lifted: whoever was wrong loses a die. The last player with dice takes the pot. Wild ones count as any number; to switch to ones bid at least half as many, to leave them at least twice as many plus one; a round can't open on ones."}}</p>
+    </fieldset>
+    {{/if}}
+    {{#if hazard}}
+    <fieldset>
+      <legend>Hazard</legend>
+      <label class="atk-row">{{ggt "Minimum bet"}} <input type="number" name="system.minBet" value="{{sys.minBet}}" min="1" step="1"></label>
+      <label class="atk-row">{{ggt "Maximum bet"}} <input type="number" name="system.maxBet" value="{{sys.maxBet}}" min="1" step="1"></label>
+      <p class="hint">{{ggt "The caster calls a main (5–9); everyone bets with or against the caster. First throw of two dice: the main wins (nick); 2 or 3 loses (out); 11 wins on a main of 7 and loses on the others; 12 wins on 6 or 8 and loses on 5, 7 and 9. Any other number becomes the chance: the caster throws on until the chance (win) or the main (lose). Bets pay 1:1 from the table bank. A caster who loses passes the dice on."}}</p>
+    </fieldset>
+    {{/if}}
+    {{#unless liars}}
     <fieldset>
       <legend>{{ggt "Casino bank"}}</legend>
       <label class="atk-row cbx-row"><span>{{ggt "Unlimited bank"}}</span> <input type="checkbox" name="system.bankUnlimited" {{#if sys.bankUnlimited}}checked{{/if}}></label>
       {{#unless sys.bankUnlimited}}<label class="atk-row" title="{{ggt "The house's money at this table. When it can't cover the possible winnings, the dealer won't accept the bet — the bank can be broken"}}">{{ggt "Table bank"}} <input type="number" name="system.bank" value="{{sys.bank}}" step="1"></label>{{/unless}}
       <div class="atk-row"><span>{{ggt "House balance"}}</span> <span><b>{{profitText}}</b> <a data-action="resetProfit" title="{{ggt "Reset the balance"}}"><i class="fa-solid fa-rotate-left"></i></a></span></div>
     </fieldset>
+    {{/unless}}
     {{#if cashier}}
     <fieldset class="cz-cashier">
       <legend>{{ggt "Cashier — casino chips"}}</legend>
@@ -78,6 +98,30 @@
         {{#if v.dealer.total}}<div class="cz-total">{{v.dealer.total}}</div>{{/if}}
       </div>
       <div class="cz-motto">{{ggt "BLACKJACK PAYS 3 TO 2 · DEALER STANDS ON 17"}}</div>
+      {{else if v.liars}}
+      <div class="cz-board cz-dicecenter">
+        {{#if v.bid}}<div class="cz-bid"><span>{{v.bid.name}}:</span> <b>{{v.bid.qty}} ×</b> {{{v.bid.face}}}</div>
+        {{else if v.playing}}<div class="cz-bid muted">{{ggt "waiting for the opening bid"}}</div>{{/if}}
+        {{#if v.playing}}<div class="cz-pot">{{ggt "dice on the table"}} <b>{{v.total}}</b>{{#if v.pot}} · {{ggt "pot"}} <b>{{v.pot}}</b>{{/if}}</div>{{/if}}
+        {{#with v.reveal}}
+        <div class="cz-reveal">
+          <div class="cz-label">{{ggt "Last challenge: {caller} against {bidder}" caller=caller bidder=bidder}} — {{bid.qty}} × {{{faceHtml}}}, {{ggt "on the table"}} <b>{{count}}</b> · {{ggt "{name} loses a die" name=loser}}</div>
+          <div class="cz-cups">{{#each cups}}<span><small>{{name}}</small> {{{dice}}}</span>{{/each}}</div>
+        </div>
+        {{/with}}
+      </div>
+      <div class="cz-motto">{{ggt "LIAR'S DICE · CALL THE BLUFF"}}</div>
+      {{else if v.hazard}}
+      <div class="cz-board cz-dicecenter">
+        <div class="cz-label">{{ggt "Caster"}}: <b>{{v.caster}}</b></div>
+        <div class="cz-hzline">
+          <span class="cz-hzbox">{{ggt "main"}} <b>{{#if v.main}}{{v.main}}{{else}}—{{/if}}</b></span>
+          <span class="cz-hzbox">{{ggt "chance"}} <b>{{#if v.chance}}{{v.chance}}{{else}}—{{/if}}</b></span>
+          {{#if v.dice}}<span class="cz-hzdice">{{{v.dice}}}</span>{{/if}}
+        </div>
+        {{#with v.result}}<div class="cz-hzres {{#if win}}win{{else}}lose{{/if}}">{{text}}</div>{{/with}}
+      </div>
+      <div class="cz-motto">{{ggt "HAZARD · MAIN AND CHANCE · EVEN MONEY"}}</div>
       {{else}}
       <div class="cz-board">
         <div class="cz-label">{{v.dealerName}}</div>
@@ -113,6 +157,23 @@
             </div>
             {{else}}{{#if me}}{{#unless ../v.playing}}<div class="cz-mine"><button type="button" class="cz-leave" data-action="leave" data-seat="{{id}}">{{ggt "Stand up"}}</button></div>{{/unless}}{{/if}}
             {{/if}}
+          {{else if ../v.liars}}
+            <div class="cz-cup{{#if out}} out{{/if}}">{{{cup}}}</div>
+            {{#if secret}}<div class="cz-note">{{ggt "only the GM sees these dice"}}</div>{{/if}}
+            <div class="cz-hinfo">{{#if dice}}<span class="cz-stack" title="{{ggt "Dice left"}}">🎲 {{dice}}</span>{{/if}}{{#if out}}<span class="cz-act">{{ggt "out"}}</span>{{/if}}{{#if lastAction}}<span class="cz-act">{{lastAction}}</span>{{/if}}</div>
+            {{#if canLeave}}<div class="cz-mine"><button type="button" class="cz-leave" data-action="leave" data-seat="{{id}}">{{ggt "Stand up"}}</button></div>{{/if}}
+          {{else if ../v.hazard}}
+            {{#if caster}}<div class="cz-note">{{ggt "caster"}}</div>{{/if}}
+            {{#if bet}}<div class="cz-chips" title="{{ggt "Bet"}}"><span class="cz-chip"></span>{{bet}}</div>{{/if}}
+            {{#if canBet}}
+            <div class="cz-mine">
+              <input type="number" class="cz-bet" name="cz-hz-{{id}}" value="{{betDefault}}" min="{{../sys.minBet}}" max="{{../sys.maxBet}}" step="1" title="{{ggt "Bet ({min}–{max})" min=../sys.minBet max=../sys.maxBet}}">
+              <button type="button" data-action="hazardBet" data-seat="{{id}}" data-side="with" title="{{ggt "Bet that the caster wins"}}">{{ggt "With"}}</button>
+              <button type="button" data-action="hazardBet" data-seat="{{id}}" data-side="against" title="{{ggt "Bet that the caster loses"}}">{{ggt "Against"}}</button>
+              {{#if bet}}<button type="button" data-action="hazardBet" data-seat="{{id}}" data-amount="0" title="{{ggt "Withdraw the bet"}}">✕</button>{{/if}}
+            </div>
+            {{/if}}
+            {{#if canLeave}}<div class="cz-mine"><button type="button" class="cz-leave" data-action="leave" data-seat="{{id}}">{{ggt "Stand up"}}</button></div>{{/if}}
           {{else}}
             <div class="cz-cards hole">{{{cards}}}</div>
             {{#if secret}}<div class="cz-note">{{ggt "only the GM sees these cards"}}</div>{{/if}}
@@ -166,6 +227,19 @@
             <button type="button" class="cz-raisebtn" data-action="raise" data-seat="{{seat}}">{{raiseLabel}}</button>
           {{/if}}
           {{#if allIn}}<button type="button" class="allin" data-action="act" data-seat="{{seat}}" data-act="allin">{{ggt "All-in ({n})" n=allInTo}}</button>{{/if}}
+        {{/with}}
+        {{#if v.ctl.liarsStart}}<button type="button" class="primary" data-action="liarsStart"><i class="fa-solid fa-dice"></i> {{v.ctl.startLabel}}</button>{{/if}}
+        {{#with v.ctl.liars}}
+          <span class="cz-turn">{{name}}:</span>
+          <label class="cz-inp">{{ggt "at least"}} <input type="number" name="cz-qty" value="{{qty}}" min="1" max="{{total}}" step="1" data-enter=".cz-bidbtn"></label>
+          <label class="cz-inp">× <select name="cz-face">{{#each faces}}<option value="{{n}}" {{#if sel}}selected{{/if}}>{{n}}</option>{{/each}}</select></label>
+          <button type="button" class="cz-bidbtn primary" data-action="liarsBid" data-seat="{{seat}}">{{ggt "Bid"}}</button>
+          {{#if canCall}}<button type="button" class="allin" data-action="liarsCall" data-seat="{{seat}}">{{ggt "Liar!"}}</button>{{/if}}
+        {{/with}}
+        {{#with v.ctl.hazard}}
+          <span class="cz-turn">{{name}}:</span>
+          {{#each mains}}<button type="button" class="{{#if sel}}primary{{/if}}" data-action="hazardMain" data-seat="{{../seat}}" data-main="{{n}}" title="{{ggt "Call the main"}}">{{n}}</button>{{/each}}
+          {{#if canThrow}}<button type="button" class="primary" data-action="hazardThrow" data-seat="{{seat}}"><i class="fa-solid fa-dice"></i> {{ggt "Throw"}}</button>{{/if}}
         {{/with}}
         {{#with v.ctl.force}}<button type="button" class="gm" data-action="force" data-seat="{{seat}}" data-act="{{act}}" title="{{ggt "The player doesn't respond — the GM makes the move for them"}}">{{label}} ({{name}})</button>{{/with}}
       </div>

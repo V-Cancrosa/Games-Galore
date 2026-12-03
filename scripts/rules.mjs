@@ -8,6 +8,7 @@
  * pokerze — trzyma tylko przeglądarka MG (obiekt `secret`). Funkcje nie zmieniają argumentów: zwracają nowy stan.
  */
 import { t, isPL, N_, tmap } from "./i18n.mjs";
+import { GAME_LIST } from "./catalog.mjs";
 
 export const RANKS = "23456789TJQKA";
 export const SUITS = ["S", "H", "D", "C"];
@@ -654,7 +655,8 @@ export function heShowdown(st, secret, log = []) {
 // Aktor „Stół do gry” (Foundry: pola tworzone dopiero przy rejestracji)
 // ======================================================================
 
-export const GAMES = { blackjack: "Blackjack", holdem: "Texas Hold'em" };
+/** Nazwy gier stołu (id → nazwa). */
+export const GAMES = Object.fromEntries(GAME_LIST.map(g => [g.id, g.label]));
 
 export function casinoDataClass() {
   const F = foundry.data.fields;
@@ -669,6 +671,8 @@ export function casinoDataClass() {
         minBet: int(5, 1), maxBet: int(100, 1), decks: int(2, 1, 8),
         // Hold'em
         smallBlind: int(5, 1), bigBlind: int(10, 1), buyInMin: int(100, 1), buyInMax: int(500, 1), rake: int(0, 0, 10),
+        // kości kłamcy (stawki hazardu to minBet/maxBet, prowizja domu — rake)
+        ante: int(10, 1), dice: int(5, 1, 6), wildOnes: new F.BooleanField({ initial: true }),
         // bank kasyna: bez limitu albo z kwotą, którą można rozbić; bilans — zysk kasyna od ostatniego zerowania
         bankUnlimited: new F.BooleanField({ initial: true }),
         bank: new F.NumberField({ initial: 1000, integer: true, nullable: false }),

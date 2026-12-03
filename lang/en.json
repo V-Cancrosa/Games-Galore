@@ -32,6 +32,11 @@
       "Deck": {
         "Name": "Gaming tables: deck",
         "Hint": "Equestrian deck: the queens are the princesses (Celestia, Luna, Cadance and Nightmare Moon), as in the Fallout: Equestria rulebook. Automatic: Equestrian in Fallout: Equestria, classic elsewhere."
+      },
+      "Games": {
+        "Name": "Games in this world",
+        "Label": "Choose games",
+        "Hint": "Which games exist in this world: only the ticked ones can be chosen for a gaming table."
       }
     },
     "Currency": {

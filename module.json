@@ -1,8 +1,8 @@
 {
   "id": "games-galore",
   "title": "Games Galore",
-  "description": "Card games at the table, in any game system. Blackjack with an automatic dealer and no-limit Texas Hold'em, as a gaming table actor with a token on the map: players sit down, bet and play in the table window while the GM's browser deals. Players bet with the system's own money — caps, gold, nuyen, brass pennies, solars — or with casino chips from the GM's cashier, and their poker cards stay secret, even from the GM. Works with D&D 5e, Pathfinder 1e and 2e, Shadowrun 5e, Warhammer Fantasy 4e, Imperium Maledictum, Fallout 2d20, Fallout: Equestria, Call of Cthulhu, Delta Green, City of Mist, Wrath & Glory and more.",
-  "version": "1.1.0",
+  "description": "Games at the table, played move by move in any game system — the GM picks the games that exist in their world. Dice: liar's dice (bids and secret cups) and hazard (main and chance). Cards: blackjack with an automatic dealer and no-limit Texas Hold'em. A gaming table actor with a token on the map: players sit down, bet and play in the table window while the GM's browser runs the game. Players bet with the system's own money — caps, gold, nuyen, brass pennies, solars — or with casino chips from the GM's cashier; hidden dice and cards stay secret, even from the GM. Works with D&D 5e, Pathfinder 1e and 2e, Shadowrun 5e, Warhammer Fantasy 4e, Imperium Maledictum, Fallout 2d20, Fallout: Equestria, Call of Cthulhu, Delta Green, City of Mist, Wrath & Glory and more.",
+  "version": "1.2.0",
   "authors": [
     {
       "name": "V-Cancrosa"

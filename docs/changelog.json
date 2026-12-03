@@ -1,5 +1,29 @@
 [
   {
+    "version": "1.2.0",
+    "date": "2026-12-03",
+    "pl": {
+      "gm": [
+        "Katalog gier: MG wybiera w ustawieniach, które gry istnieją w jego świecie (Ustawienia → Games Galore → Gry w tym świecie); przy tworzeniu stołu i na jego karcie widać tylko te.",
+        "Kości kłamcy: kubki zakryte, licytacja, „Kłamiesz!”, dzikie jedynki (do wyłączenia), wpisowe i pula dla ostatniego z kośćmi.",
+        "Hazard: główna i szansa, zakłady za albo przeciw rzucającemu, wypłaty 1:1 z banku stołu."
+      ],
+      "players": [
+        "Nowe gry przy stole: kości kłamcy (swoje kości widzisz tylko Ty) i hazard."
+      ]
+    },
+    "en": {
+      "gm": [
+        "Game catalogue: the GM chooses in the settings which games exist in their world (Settings → Games Galore → Games in this world); only those can be picked when creating a table and on its sheet.",
+        "Liar's dice: hidden cups, bids, “Liar!”, wild ones (can be switched off), an entry fee and a pot for the last player with dice.",
+        "Hazard: main and chance, bets with or against the caster, paid 1:1 from the table bank."
+      ],
+      "players": [
+        "New games at the table: liar's dice (only you see your dice) and hazard."
+      ]
+    }
+  },
+  {
     "version": "1.1.0",
     "date": "2026-12-03",
     "pl": {

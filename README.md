@@ -2,12 +2,39 @@
 
 ![Games Galore](assets/media/cover.png)
 
-Gry karciane przy stole w Foundry VTT — w **każdym systemie gry**. Blackjack z automatycznym krupierem i Texas
-Hold'em (no limit) jako aktor „Stół do gry” z tokenem na mapie. Gracze siadają, obstawiają i grają w oknie stołu;
-ruchy wykonuje przeglądarka MG.
+Gry przy stole w Foundry VTT — w **każdym systemie gry**, rozgrywane naprawdę, ruch po ruchu. Aktor „Stół do gry”
+z tokenem na mapie: gracze siadają, obstawiają i grają w oknie stołu, a grę prowadzi przeglądarka MG. MG wybiera,
+które gry istnieją w jego świecie.
 
-*Card games at the table for Foundry VTT, in any game system: blackjack with an automatic dealer and no-limit Texas
-Hold'em, as a “Gaming table” actor with a token on the map.*
+*Games at the table for Foundry VTT, in any game system, played move by move: liar's dice, hazard, blackjack and
+Texas Hold'em on a “Gaming table” actor with a token on the map. The GM picks the games that exist in their world.*
+
+## Gry
+
+| Gra | Rodzaj | Pasuje do |
+|---|---|---|
+| **Kości kłamcy** | kości | wszędzie: karczma, port, Pustkowia |
+| **Hazard** | kości | fantasy i światy historyczne, spelunki |
+| **Blackjack** | karty | kasyna: współczesność, postapokalipsa, cyberpunk, sci-fi |
+| **Texas Hold'em** | karty | kasyna i sale karciane: współczesność, Dziki Zachód, cyberpunk, sci-fi |
+
+Które z nich istnieją w Twoim świecie, ustawiasz w **Ustawienia → Games Galore → Gry w tym świecie**. Stół, który już
+gra w odznaczoną grę, gra w nią dalej. Tylko gry tradycyjne — bez gier chronionych prawem z konkretnych światów.
+
+### Kości kłamcy
+
+Każdy ma kości w zakrytym kubku i widzi tylko swoje (MG widzi kości NPC). Gracze kolejno licytują „co najmniej N kości
+z X oczkami na całym stole” — każda licytacja wyżej od poprzedniej — albo wołają **„Kłamiesz!”**. Kubki idą w górę:
+kto się pomylił, traci kość. Ostatni z kośćmi bierze pulę z wpisowego (minus prowizja domu, jeśli ustawiona).
+Dzikie jedynki (do wyłączenia): przejście na jedynki — co najmniej połowa kości, powrót — dwa razy tyle plus jedna,
+rundy nie zaczyna się od jedynek. Gdy MG odświeży stronę w trakcie partii, wszyscy rzucają od nowa — partia trwa.
+
+### Hazard
+
+Rzucający wybiera główną (5–9), wszyscy stawiają **za** nim albo **przeciw**. Pierwszy rzut: główna wygrywa; 2 lub 3
+przegrywa; 11 wygrywa przy 7; 12 wygrywa przy 6 i 8 (inaczej przegrywa); inna liczba to **szansa** — rzucający rzuca
+dalej, aż wypadnie szansa (wygrana) albo główna (przegrana). Wypłaty 1:1 z banku stołu. Przegrany rzucający oddaje
+kości następnemu.
 
 ## Instalacja
 
@@ -19,7 +46,7 @@ https://github.com/V-Cancrosa/Games-Galore/releases/latest/download/module.json
 
 ## Jak zacząć
 
-1. W zakładce **Aktorzy** kliknij **Stół do gry** i wybierz grę.
+1. W zakładce **Aktorzy** kliknij **Stół do gry** i wybierz grę (widać tylko gry włączone w świecie).
 2. Na karcie stołu (widok MG) ustaw stawki, krupiera i bank kasyna.
 3. Przeciągnij stół na mapę. Gracze otwierają go, klikając token; siadają, gdy token ich postaci stoi obok stołu
    (można to wyłączyć w ustawieniach).

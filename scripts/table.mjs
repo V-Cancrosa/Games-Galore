@@ -12,6 +12,9 @@
 import { F, SOCKET, TYPE, esc, warn, gridOf, rectOf, tokenOf, isAdjacent } from "./util.mjs";
 import { capsOf, capsText, addMoney } from "./currency.mjs";
 import * as C from "./rules.mjs";
+import * as L from "./games/liars.mjs";
+import * as H from "./games/hazard.mjs";
+import { registerCatalogSettings } from "./catalog.mjs";
 import { t } from "./i18n.mjs";
 
 /** Postacie, które mogą siadać przy stole (bez terminali, pojazdów i samych stołów). */
@@ -43,6 +46,7 @@ export function registerCasinoSettings() {
     choices: { auto: "GAMESGALORE.Deck.Auto", classic: "GAMESGALORE.Deck.Classic", equestria: "GAMESGALORE.Deck.Equestria" }
   });
   game.settings.register(F, "migrated", { scope: "world", config: false, type: Boolean, default: false });
+  registerCatalogSettings();
 }
 
 // ======================================================================
@@ -54,16 +58,27 @@ export function tableState(table) {
   const sys = table?.system ?? {};
   let st = null;
   try { st = sys.table ? JSON.parse(sys.table) : null; } catch { st = null; }
-  if (!st || st.game !== (sys.game || "blackjack")) st = sys.game === "holdem" ? C.heNewState() : C.bjNewState();
+  if (!st || st.game !== (sys.game || "blackjack")) st = (NEW_STATE[sys.game] ?? C.bjNewState)();
   return st;
 }
+const NEW_STATE = { blackjack: C.bjNewState, holdem: C.heNewState, liars: L.liarsNewState, hazard: H.hazardNewState };
 /** Czy trwa rozdanie (są tajemnice w grze). */
-export const inPlay = st => (st.game === "holdem" ? C.HE_PLAYING.includes(st.phase) : st.phase === "playing");
-const secretKey = st => (st.game === "holdem" ? `he:${st.hand}` : `bj:${st.round}`);
+export function inPlay(st) {
+  if (st.game === "holdem") return C.HE_PLAYING.includes(st.phase);
+  if (st.game === "liars") return L.LIARS_PLAYING.includes(st.phase);
+  if (st.game === "hazard") return H.HAZARD_PLAYING.includes(st.phase);
+  return st.phase === "playing";
+}
+/** Gry z tajemnicami u MG (karty, kubki); hazard ma kości jawne. */
+const needsSecret = st => inPlay(st) && st.game !== "hazard";
+/** Rozdanie albo runda, do której należą tajemnice i karty/kości gracza. */
+const handKey = st => (st.game === "liars" ? `${st.match}:${st.round}` : st.hand);
+const secretKey = st => ({ holdem: `he:${st.hand}`, liars: `li:${st.match}:${st.round}`, hazard: `hz:${st.coup}:${st.phase}:${st.main}` })[st.game] ?? `bj:${st.round}`;
 /** Miejsce, które ma teraz ruch (albo null). */
 export function turnSeat(st) {
+  if (st.game === "hazard") return H.casterOf(st);
   if (!inPlay(st)) return null;
-  return st.game === "holdem" ? st.seats[st.turn] ?? null : st.seats[st.turn?.seat] ?? null;
+  return st.game === "holdem" || st.game === "liars" ? st.seats[st.turn] ?? null : st.seats[st.turn?.seat] ?? null;
 }
 
 /** Postać, która siada: zaznaczony własny token, potem postać gracza. */
@@ -198,12 +213,14 @@ function receive(msg) {
 /** Moje karty w bieżącym rozdaniu (albo null). */
 export function holeCards(table, st) {
   const h = HOLES.get(table.uuid);
-  return h && st.game === "holdem" && h.hand === st.hand ? h : null;
+  return h && (st.game === "holdem" || st.game === "liars") && h.hand === handKey(st) ? h : null;
 }
 /** MG: karty NPC w bieżącym rozdaniu — { seatId: [karty] }. Kart graczy MG nie widzi. */
 export function npcHoles(table, st) {
   const sec = SECRETS.get(table.uuid);
-  if (!game.user.isGM || st.game !== "holdem" || sec?.key !== secretKey(st)) return {};
+  if (!game.user.isGM || sec?.key !== secretKey(st)) return {};
+  if (st.game === "liars") return Object.fromEntries(st.seats.filter(s => s.npc && s.inMatch && !s.out).map(s => [s.id, sec.data.cups?.[s.id] ?? null]));
+  if (st.game !== "holdem") return {};
   return Object.fromEntries(st.seats.filter(s => s.npc && s.inHand).map(s => [s.id, sec.data.holes?.[s.id] ?? null]));
 }
 const asked = new Map();
@@ -212,7 +229,7 @@ const asked = new Map();
  * karty przychodzą zaraz po stanie stołu — i pyta najwyżej co kilka sekund.
  */
 export function requestCards(table, st) {
-  const k = `${table.uuid}:${st.hand}`;
+  const k = `${table.uuid}:${st.hand ?? `${st.match}:${st.round}`}`;
   const last = asked.get(table.uuid);
   if (last?.k === k && (last.timer || Date.now() - last.t < 6000)) return;
   const entry = { k, t: Date.now(), timer: null };
@@ -220,7 +237,7 @@ export function requestCards(table, st) {
     entry.timer = null;
     entry.t = Date.now();
     const now = tableState(table);
-    if (now.hand === st.hand && inPlay(now) && !holeCards(table, now)) request(table, "key", {}, { quiet: true });
+    if (now.hand === st.hand && now.round === st.round && inPlay(now) && !holeCards(table, now)) request(table, "key", {}, { quiet: true });
   }, 2500);
   asked.set(table.uuid, entry);
 }
@@ -321,7 +338,7 @@ export function registerCasinoHooks() {
     const st = tableState(actor);
     const seat = turnSeat(st);
     if (!seat || !controls(seat) || game.user.isGM) { lastTurn.delete(actor.uuid); return; }
-    const key = `${secretKey(st)}:${st.game === "holdem" ? `${st.phase}:${st.turn}:${st.toCall}` : `${seat.id}`}`;
+    const key = `${secretKey(st)}:${st.game === "holdem" ? `${st.phase}:${st.turn}:${st.toCall}` : st.game === "liars" ? `${st.turn}:${st.bid?.qty}:${st.bid?.face}` : `${seat.id}`}`;
     if (lastTurn.get(actor.uuid) === key) return;
     lastTurn.set(actor.uuid, key);
     if (actor.sheet?.rendered && !actor.sheet.minimized) return;
@@ -343,11 +360,25 @@ async function addCaps(who, n) {
 
 /** Zwrot wszystkiego, co leży na stole (zamknięcie, usunięcie stołu). */
 async function refundAll(st) {
+  if (st.game === "liars") return refundAntes(st);
+  if (st.game === "hazard") {
+    for (const b of Object.values(st.bets ?? {})) await addCaps(b.actor, b.amount);
+    return;
+  }
   for (const s of st.seats) {
     let back = 0;
     if (st.game === "holdem") back = s.stack + (inPlay(st) && s.inHand ? s.contributed : 0);
     else back = s.bet + (st.phase === "playing" && s.inRound ? s.hands.reduce((t, h) => t + h.bet, 0) : 0);
     if (back > 0) await addCaps(s.actor, back);
+  }
+}
+
+/** Kości kłamcy: anulowana partia — wpisowe wraca do wszystkich, którzy je zapłacili. */
+async function refundAntes(st) {
+  if (!L.LIARS_PLAYING.includes(st.phase)) return;
+  for (const id of st.paid ?? []) {
+    const s = st.seats.find(x => x.id === id);
+    if (s && st.ante) await addCaps(s.actor, st.ante);
   }
 }
 
@@ -362,7 +393,14 @@ function bankAdd(ctx, n) {
 
 /** Rozdanie bez tajemnic (MG odświeżył stronę albo zmienił się MG): anuluj i zwróć stawki. */
 async function voidHand(ctx, st) {
-  if (st.game === "holdem") {
+  if (st.game === "liars") {
+    await refundAntes(st);
+    for (const s of st.seats) Object.assign(s, { inMatch: false, out: false, dice: 0, lastAction: "" });
+    Object.assign(st, { phase: "waiting", turn: null, bid: null, pot: 0, paid: [] });
+  } else if (st.game === "hazard") {
+    await refundAll(st);
+    Object.assign(st, { phase: "betting", bets: {}, main: null, chance: null });
+  } else if (st.game === "holdem") {
     for (const s of st.seats) {
       if (!s.inHand) continue;
       s.stack += s.contributed;
@@ -404,6 +442,33 @@ function applyHe(ctx, r) {
   return r.state;
 }
 
+function applyLiars(ctx, r) {
+  SECRETS.set(ctx.table.uuid, { key: secretKey(r.state), data: r.secret });
+  ctx.log.push(...r.log);
+  if (L.LIARS_PLAYING.includes(r.state.phase)) ctx.holes = true;
+  if (r.reveal) ctx.chat.push(liarsSummary(r.reveal, r.state, r.done));
+  return r.state;
+}
+async function applyLiarsDone(ctx, r) {
+  const st = applyLiars(ctx, r);
+  if (r.done) {
+    for (const p of r.payouts ?? []) await addCaps(p.actor, p.amount);
+    bankAdd(ctx, r.house ?? 0);
+    if (!r.reveal) ctx.chat.push(liarsSummary(null, st, true));
+  }
+  return st;
+}
+async function applyHazard(ctx, r) {
+  ctx.log.push(...r.log);
+  if (r.done) {
+    for (const p of r.payouts ?? []) await addCaps(p.actor, p.amount);
+    bankAdd(ctx, r.house ?? 0);
+    ctx.chat.push(hazardSummary(r.state));
+  }
+  return r.state;
+}
+const wildOn = ctx => ctx.sys.wildOnes !== false;
+
 /** Miejsce, którym ten użytkownik może grać: gracz — swoje, MG — każde. */
 function seatFor(ctx, st, seatId) {
   const seat = st.seats.find(s => s.id === seatId && !s.leaving);
@@ -419,7 +484,13 @@ const seated = (ctx, st) => ctx.user.isGM || st.seats.some(s => !s.leaving && !s
 async function unseat(ctx, st, seatId) {
   let seat = st.seats.find(s => s.id === seatId);
   if (!seat || seat.leaving) return st;
-  if (st.game === "holdem") {
+  if (st.game === "liars") {
+    const r = L.liarsLeave(st, secretOf(ctx), seat.id, { rand, rake: ctx.sys.rake });
+    st = await applyLiarsDone(ctx, r);
+  } else if (st.game === "hazard") {
+    const bet = st.bets?.[seat.id];
+    if (bet && st.phase === "betting") { await addCaps(bet.actor, bet.amount); delete st.bets[seat.id]; }
+  } else if (st.game === "holdem") {
     if (inPlay(st) && seat.inHand && !seat.folded && !seat.allIn) {
       const r = C.heFoldOut(st, secretOf(ctx), seat.id);
       if (r.ok) st = applyHe(ctx, r);
@@ -441,7 +512,7 @@ async function unseat(ctx, st, seatId) {
 async function cleanup(ctx, st) {
   if (inPlay(st) || !st.seats.some(s => s.leaving)) return st;
   for (const s of st.seats.filter(x => x.leaving)) {
-    const back = st.game === "holdem" ? s.stack : s.bet;
+    const back = st.game === "holdem" ? s.stack : st.game === "blackjack" ? s.bet : 0;
     if (back > 0) { await addCaps(s.actor, back); ctx.log.push(t("> {name} collects {caps}", { name: s.name, caps: capsText(back) })); }
   }
   if (st.game === "holdem") {
@@ -476,7 +547,8 @@ const OPS = {
       Object.assign(seat, { stack: buy, bet: 0, contributed: 0, folded: false, allIn: false, acted: false, mayRaise: true, inHand: false, hole: null, lastAction: "", best: "" });
       ctx.log.push(t("> {name} sits down at the table ({caps})", { name: actor.name, caps: capsText(buy) }));
     } else {
-      Object.assign(seat, { bet: 0, lastBet: 0, hands: [], inRound: false });
+      if (st.game === "blackjack") Object.assign(seat, { bet: 0, lastBet: 0, hands: [], inRound: false });
+      if (st.game === "liars") Object.assign(seat, { dice: 0, inMatch: false, out: false, lastAction: "" });
       ctx.log.push(t("> {name} sits down at the table", { name: actor.name }));
     }
     st.seats.push(seat);
@@ -586,8 +658,94 @@ const OPS = {
 
   /** Gracz prosi o swoje karty (np. po odświeżeniu strony) — klucz zapisany wyżej. */
   async key(ctx, st) {
-    if (st.game === "holdem" && inPlay(st)) ctx.holesFor = ctx.user.id;
+    if ((st.game === "holdem" || st.game === "liars") && inPlay(st)) ctx.holesFor = ctx.user.id;
     return null;
+  },
+
+  // ---------- kości kłamcy ----------
+  /** Nowa partia: wpisowe z kart postaci (NPC bez pieniędzy — od MG), kubki rozesłane graczom. */
+  async liarsStart(ctx, st) {
+    const { sys } = ctx;
+    if (st.game !== "liars") return null;
+    if (!sys.open) return fail(ctx, t("The table is closed."));
+    if (!seated(ctx, st)) return fail(ctx, t("Sit down at the table first."));
+    if (st.phase !== "waiting") return fail(ctx, t("A match is already in progress."));
+    const ante = sys.ante ?? 10;
+    const payers = [];
+    for (const s of st.seats.filter(x => !x.leaving)) {
+      const actor = await fromUuid(s.actor).catch(() => null);
+      if (actor && capsOf(actor) >= ante) payers.push({ s, actor, house: false });
+      else if (s.npc && ctx.user.isGM) payers.push({ s, actor, house: true });
+      else ctx.log.push(t("> {name} can't pay the entry fee and sits this match out", { name: s.name }));
+    }
+    if (payers.length < 2) return fail(ctx, t("At least two players who can pay the entry fee are needed."));
+    for (const p of payers) if (!p.house) await addCaps(p.actor, -ante);
+    const r = L.liarsStart(st, { paid: payers.map(p => p.s.id), ante, dice: sys.dice ?? 5, rand });
+    if (!r.ok) return fail(ctx, r.why);
+    r.state.paid = payers.map(p => p.s.id);
+    r.state.ante = ante;
+    return applyLiars(ctx, r);
+  },
+  async liarsBid(ctx, st, d) {
+    if (st.game !== "liars") return null;
+    const seat = seatFor(ctx, st, d.seat);
+    if (!seat) return null;
+    const r = L.liarsBid(st, secretOf(ctx), seat.id, d.qty, d.face, { wild: wildOn(ctx) });
+    if (!r.ok) return fail(ctx, r.why);
+    return applyLiars(ctx, r);
+  },
+  async liarsCall(ctx, st, d) {
+    if (st.game !== "liars") return null;
+    const seat = seatFor(ctx, st, d.seat);
+    if (!seat) return null;
+    const r = L.liarsCall(st, secretOf(ctx), seat.id, { wild: wildOn(ctx), rand, rake: ctx.sys.rake });
+    if (!r.ok) return fail(ctx, r.why);
+    return applyLiarsDone(ctx, r);
+  },
+
+  // ---------- hazard ----------
+  async hazardMain(ctx, st, d) {
+    if (st.game !== "hazard") return null;
+    const seat = seatFor(ctx, st, d.seat);
+    if (!seat) return null;
+    const r = H.hazardMain(st, seat.id, d.main);
+    if (!r.ok) return fail(ctx, r.why);
+    ctx.log.push(...r.log);
+    return r.state;
+  },
+  /** Zakład za albo przeciw rzucającemu (0 — wycofanie); pieniądze od razu na stół. */
+  async hazardBet(ctx, st, d) {
+    const { sys } = ctx;
+    if (st.game !== "hazard") return null;
+    const seat = seatFor(ctx, st, d.seat);
+    if (!seat) return null;
+    const amt = Math.floor(Number(d.amount) || 0);
+    if (amt && !sys.open) return fail(ctx, t("The table is closed."));
+    if (amt && (amt < sys.minBet || amt > sys.maxBet)) return fail(ctx, t("Bet from {min} to {max}.", { min: sys.minBet, max: capsText(sys.maxBet) }));
+    const actor = await fromUuid(seat.actor).catch(() => null);
+    if (!actor) return fail(ctx, t("That character doesn't exist."));
+    const prev = st.bets?.[seat.id]?.amount ?? 0;
+    const diff = amt - prev;
+    const house = diff > 0 && capsOf(actor) < diff && seat.npc && ctx.user.isGM;
+    if (diff > 0 && capsOf(actor) < diff && !house) return fail(ctx, t("{name}: not enough money ({n}).", { name: seat.name, n: capsOf(actor) }));
+    const r = H.hazardBet(st, seat, d.side, amt);
+    if (!r.ok) return fail(ctx, r.why);
+    if (!sys.bankUnlimited) {
+      const sum = side => Object.values(r.state.bets).filter(b => b.side === side).reduce((n, b) => n + b.amount, 0);
+      if (Math.max(sum("with"), sum("against")) > (sys.bank ?? 0)) return fail(ctx, t("The table bank won't accept a higher stake."));
+    }
+    if (diff && !house) await addCaps(actor, -diff);
+    ctx.log.push(...r.log);
+    return r.state;
+  },
+  async hazardThrow(ctx, st, d) {
+    if (st.game !== "hazard") return null;
+    if (!ctx.sys.open && st.phase === "betting") return fail(ctx, t("The table is closed."));
+    const seat = ctx.user.isGM ? (st.seats.find(s => s.id === d.seat) ?? H.casterOf(st)) : seatFor(ctx, st, d.seat);
+    if (!seat) return null;
+    const r = H.hazardThrow(st, seat.id, { rand, gm: ctx.user.isGM });
+    if (!r.ok) return fail(ctx, r.why);
+    return applyHazard(ctx, r);
   },
 
   // ---------- MG ----------
@@ -620,7 +778,12 @@ async function applyOp(p) {
   if (d.jwk?.x) keyArrived(user.id, d.jwk);
   const ctx = { table, sys: table.system, user, log: [], upd: {}, chat: [], fail: null, dirty: false, holes: false, holesFor: null };
   let st = tableState(table);
-  if (inPlay(st) && SECRETS.get(table.uuid)?.key !== secretKey(st)) st = await voidHand(ctx, st);
+  if (needsSecret(st) && SECRETS.get(table.uuid)?.key !== secretKey(st)) {
+    if (st.game === "liars") {
+      const rr = L.liarsReroll(st, { rand });
+      if (rr.ok) { st = applyLiars(ctx, rr); ctx.dirty = true; }
+    } else st = await voidHand(ctx, st);
+  }
   const fn = OPS[p.op];
   const out = fn ? await fn(ctx, st, d) : null;
   if (ctx.fail) tell(user.id, ctx.fail);
@@ -638,9 +801,18 @@ async function applyOp(p) {
 
 /** Karty graczy w pokerze: każdemu jego dwie (NPC zostają u MG). */
 async function sendHoles(table, st, only = null) {
-  if (st.game !== "holdem" || !inPlay(st)) return;
+  if (!inPlay(st)) return;
   const sec = SECRETS.get(table.uuid);
   if (sec?.key !== secretKey(st)) return;
+  if (st.game === "liars") {
+    for (const s of st.seats) {
+      if (!s.inMatch || s.out || s.npc || (only && s.user !== only)) continue;
+      const dice = sec.data.cups?.[s.id];
+      if (dice) await deliver(s.user, { table: table.uuid, hand: handKey(st), seat: s.id, cards: dice });
+    }
+    return;
+  }
+  if (st.game !== "holdem") return;
   for (const s of st.seats) {
     if (!s.inHand || s.npc || (only && s.user !== only)) continue;
     const cards = sec.data.holes?.[s.id];
@@ -680,12 +852,36 @@ function heSummary(st) {
   return { tag: "TEXAS HOLD'EM", sub: t("hand {n}", { n: st.hand }), body: rows.join("") };
 }
 
+/** Kość jako znak (⚀–⚅). */
+export const dieFace = n => `<span class="cz-die" title="${n}">${"⚀⚁⚂⚃⚄⚅"[n - 1] ?? "?"}</span>`;
+
+/** Kości kłamcy: odkryte kubki po sprawdzeniu (i zwycięzca, gdy partia się skończyła). */
+function liarsSummary(rv, st, done) {
+  const rows = [];
+  if (rv) {
+    rows.push(`<div class="cz-row"><b>${esc(t("Bid"))}</b><em>${esc(rv.bidder)}: ${rv.bid.qty} × ${dieFace(rv.bid.face)}</em></div>`);
+    for (const c of rv.cups) rows.push(`<div class="cz-row"><b>${esc(c.name)}</b><span>${c.dice.map(dieFace).join("")}</span></div>`);
+    rows.push(`<div class="cz-row lose"><b>${esc(t("On the table"))}: ${rv.count}</b><em>${esc(t("{name} loses a die", { name: rv.loser }))}</em></div>`);
+  }
+  if (done && st.winner) rows.push(`<div class="cz-row win"><b>${esc(st.winner.name)}</b><em>${esc(t("takes {caps}", { caps: capsText(st.winner.amount) }))}</em></div>`);
+  return { tag: t("LIAR'S DICE"), sub: t("match {n}", { n: st.match }), body: rows.join(""), label: t("GAMING TABLE") };
+}
+
+/** Hazard: rzut rozstrzygający i kto wygrał zakłady. */
+function hazardSummary(st) {
+  const r = st.result;
+  if (!r) return null;
+  const rows = [`<div class="cz-row"><b>${esc(r.caster)}</b><span>${r.dice.map(dieFace).join("")}</span><em>${esc(t("main {n}", { n: r.main }))}${r.chance ? ` · ${esc(t("chance {n}", { n: r.chance }))}` : ""}</em></div>`,
+    `<div class="cz-row ${r.casterWins ? "win" : "lose"}"><b>${esc(r.casterWins ? t("The caster wins") : t("The caster loses"))}</b><em>${esc(r.casterWins ? t("bets with the caster pay 1:1") : t("bets against the caster pay 1:1"))}</em></div>`];
+  return { tag: "HAZARD", sub: t("coup {n}", { n: st.coup }), body: rows.join(""), label: t("GAMING TABLE") };
+}
+
 /** Wynik przy stole widzą wszyscy — jawnie, niezależnie od trybu rzutu wybranego u MG. */
 function chatCard(table, c) {
-  if (!chatOn()) return null;
+  if (!chatOn() || !c) return null;
   return ChatMessage.create({
     speaker: { alias: table.name },
-    content: `<div class="foe-card gg-card casino"><div class="fc-tag"><span>${t("CASINO")} // ${c.tag}</span><span>${esc(c.sub)}</span></div><h3>${esc(table.name)}</h3>${c.body}</div>`
+    content: `<div class="foe-card gg-card casino"><div class="fc-tag"><span>${c.label ?? t("CASINO")} // ${c.tag}</span><span>${esc(c.sub)}</span></div><h3>${esc(table.name)}</h3>${c.body}</div>`
   }, { messageMode: "public", rollMode: "publicroll" });
 }
 
