@@ -2,6 +2,10 @@
 
 ![Games Galore](assets/media/cover.png)
 
+> **EN:** Draw up a chair, friend. There are fortunes to be won, secrets to be wagered and lies to be called before the last candle burns out. Whether the stakes are gold, caps or a handful of chips, the table is yours until the final throw.
+>
+> **PL:** Przysuń krzesło, przyjacielu. Nim ostatnia świeca zgaśnie, fortuny zmienią właścicieli, sekrety trafią do puli, a kłamstwa wyjdą na jaw. Czy stawką jest złoto, kapsle czy garść żetonów — stół należy do ciebie aż do ostatniego rzutu.
+
 Gry przy stole w Foundry VTT — w **każdym systemie gry**, rozgrywane naprawdę, ruch po ruchu. Aktor „Stół do gry”
 z tokenem na mapie: gracze siadają, obstawiają i grają w oknie stołu, a grę prowadzi przeglądarka MG. MG wybiera,
 które gry istnieją w jego świecie.

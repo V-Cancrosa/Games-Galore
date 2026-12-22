@@ -1,8 +1,8 @@
 {
   "id": "games-galore",
   "title": "Games Galore",
-  "description": "Games at the table, played move by move in any game system — the GM picks the games that exist in their world. Dice: liar's dice (bids and secret cups) and hazard (main and chance). Cards: blackjack with an automatic dealer and no-limit Texas Hold'em. A gaming table actor with a token on the map: players sit down, bet and play in the table window while the GM's browser runs the game. Players bet with the system's own money — caps, gold, nuyen, brass pennies, solars — or with casino chips from the GM's cashier; hidden dice and cards stay secret, even from the GM. Works with D&D 5e, Pathfinder 1e and 2e, Shadowrun 5e, Warhammer Fantasy 4e, Imperium Maledictum, Fallout 2d20, Fallout: Equestria, Call of Cthulhu, Delta Green, City of Mist, Wrath & Glory and more.",
-  "version": "1.2.0",
+  "description": "<p><em>Draw up a chair, friend. There are fortunes to be won, secrets to be wagered and lies to be called before the last candle burns out. Whether the stakes are gold, caps or a handful of chips, the table is yours until the final throw.</em></p><p>Games at the table, played move by move in any game system — the GM picks the games that exist in their world. Dice: liar's dice (bids and secret cups) and hazard (main and chance). Cards: blackjack with an automatic dealer and no-limit Texas Hold'em. A gaming table actor with a token on the map: players sit down, bet and play in the table window while the GM's browser runs the game. Players bet with the system's own money — caps, gold, nuyen, brass pennies, solars — or with casino chips from the GM's cashier; hidden dice and cards stay secret, even from the GM. Works with D&D 5e, Pathfinder 1e and 2e, Shadowrun 5e, Warhammer Fantasy 4e, Imperium Maledictum, Fallout 2d20, Fallout: Equestria, Call of Cthulhu, Delta Green, City of Mist, Wrath & Glory and more.</p>",
+  "version": "1.2.1",
   "authors": [
     {
       "name": "V-Cancrosa"
@@ -48,7 +48,7 @@
     {
       "type": "cover",
       "url": "https://raw.githubusercontent.com/V-Cancrosa/Games-Galore/main/assets/media/cover.png",
-      "caption": "Games Galore — blackjack and Texas Hold'em for any game system"
+      "caption": "Games Galore"
     },
     {
       "type": "icon",
